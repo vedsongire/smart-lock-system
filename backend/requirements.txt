@@ -1,0 +1,4 @@
+flask
+flask-cors
+face_recognition
+requests

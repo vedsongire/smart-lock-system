@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Team Face Verification</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    h1 { color: #333; margin-bottom: 20px; }
+    video {
+      border: 3px solid #333;
+      border-radius: 10px;
+      width: 400px;
+      height: 300px;
+      background: black;
+    }
+    button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover { background: #0056b3; }
+    #status { margin-top: 20px; font-size: 18px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Team Face Verification</h1>
+  <video id="video" autoplay></video><br>
+  <button onclick="verifyFace()">Verify Face</button>
+  <div id="status"></div>
+
+<script>
+  const video = document.getElementById("video");
+  const statusDiv = document.getElementById("status");
+
+  // Access webcam
+  navigator.mediaDevices.getUserMedia({ video: true })
+    .then(stream => { video.srcObject = stream; })
+    .catch(err => { console.error("Camera access denied:", err); });
+
+  async function verifyFace() {
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg"));
+    const formData = new FormData();
+    formData.append("snapshot", blob, "snapshot.jpg");
+
+    try {
+      // ✅ Call Flask backend instead of ESP32
+      const res = await fetch("http://127.0.0.1:5000/verify", {
+        method: "POST",
+        body: formData
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        if (data.action === "unlocked") {
+          statusDiv.style.color = "green";
+          statusDiv.textContent = `✅ Verified: | Door Unlocked`;
+        } else {
+          statusDiv.style.color = "orange";
+          statusDiv.textContent = `⚠ Verified:  | Unlock Issue: ${data.action}`;
+        }
+      } else {
+        statusDiv.style.color = "red";
+        statusDiv.textContent = "❌ Face not recognized!";
+      }
+    } catch (err) {
+      console.error("Fetch error:", err);
+      statusDiv.style.color = "red";
+      statusDiv.textContent = "⚠ Error connecting to backend.";
+    }
+  }
+</script>
+</body>
+</html>
