@@ -1,0 +1,12 @@
+# Ignore firmware secrets
+firmware/secrets.h
+
+# Python
+__pycache__/
+*.pyc
+.env
+venv/
+
+# OS junk
+desktop.ini
+.DS_Store
